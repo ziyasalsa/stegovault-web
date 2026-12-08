@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StegoVault — Aplikasi Steganografi & Analisa Format</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="brand-badge">SV</span>
+        <div>
+          <h1>StegoVault</h1>
+          <p>LSB Image Steganography &amp; Format Integrity Lab</p>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="encode">1. Sisipkan (Encode)</button>
+        <button class="tab-btn" data-tab="decode">2. Ekstrak (Decode)</button>
+        <button class="tab-btn" data-tab="analysis">3. Lab Analisa Format</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: ENCODE -->
+    <section id="tab-encode" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Sisipkan Pesan Terenkripsi</h2>
+          <p class="subtitle">
+            Unggah gambar awal (mendukung <strong>.jpeg, .png, .webp</strong>), masukkan kunci enkripsi, lalu sisipkan pesan ke bit LSB piksel RGB.
+          </p>
+
+          <div class="form-group">
+            <label for="encodeFile">Pilih Gambar Awal (.jpeg / .png / .webp)</label>
+            <input type="file" id="encodeFile" accept="image/jpeg,image/png,image/webp" />
+            <small id="encodeImageMeta" class="meta-text">Belum ada gambar dipilih.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="encodeKey">Kunci Enkripsi (Password)</label>
+            <input type="password" id="encodeKey" placeholder="Contoh: rahasia123" />
+          </div>
+
+          <div class="form-group">
+            <label for="encodeMessage">Pesan Rahasia</label>
+            <textarea id="encodeMessage" rows="5" placeholder="Tulis pesan rahasia yang akan dienkripsi dan disisipkan..."></textarea>
+            <small id="capacityInfo" class="meta-text">Kapasitas pesan akan muncul setelah gambar dipilih.</small>
+          </div>
+
+          <button id="btnEncode" class="btn btn-primary full-width">Enkripsi &amp; Sisipkan ke Gambar</button>
+          <div id="encodeStatus" class="status-box hidden"></div>
+        </div>
+
+        <div class="card">
+          <h2>Pratinjau &amp; Unduh Hasil</h2>
+          <div class="preview-box">
+            <canvas id="encodeCanvas" class="hidden"></canvas>
+            <div id="encodePlaceholder" class="placeholder">Pratinjau Stego-Image akan tampil di sini</div>
+          </div>
+
+          <div id="downloadControls" class="download-group hidden">
+            <p class="meta-text"><strong>Unduh Stego-Image dalam berbagai format untuk pengujian:</strong></p>
+            <div class="btn-row">
+              <button class="btn btn-primary" data-download="png">Unduh .PNG (Lossless ✓)</button>
+              <button class="btn btn-outline" data-download="webp">Unduh .WEBP (Lossy 90%)</button>
+              <button class="btn btn-outline" data-download="jpeg">Unduh .JPEG (Lossy 92%)</button>
+            </div>
+            <button id="btnGoToLab" class="btn btn-soft full-width" style="margin-top: 10px;">
+              Uji Otomatis Konversi (.PNG vs .WEBP vs .JPEG) di Lab →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DECODE -->
+    <section id="tab-decode" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Ekstrak &amp; Dekripsi Pesan</h2>
+          <p class="subtitle">
+            Unggah gambar hasil steganografi (`.png`, `.webp`, atau `.jpeg`) dan masukkan kunci yang sama untuk memverifikasi apakah teks masih utuh.
+          </p>
+
+          <div class="form-group">
+            <label for="decodeFile">Pilih Stego-Image</label>
+            <input type="file" id="decodeFile" accept="image/jpeg,image/png,image/webp" />
+            <small id="decodeImageMeta" class="meta-text">Belum ada gambar dipilih.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="decodeKey">Kunci Dekripsi (Password)</label>
+            <input type="password" id="decodeKey" placeholder="Masukkan kunci yang digunakan saat encode" />
+          </div>
+
+          <button id="btnDecode" class="btn btn-primary full-width">Ekstrak &amp; Dekripsi Pesan</button>
+          <div id="decodeStatus" class="status-box hidden"></div>
+        </div>
+
+        <div class="card">
+          <h2>Hasil Dekripsi</h2>
+          <div class="preview-box small-preview">
+            <canvas id="decodeCanvas" class="hidden"></canvas>
+            <div id="decodePlaceholder" class="placeholder">Pratinjau gambar uji</div>
+          </div>
+
+          <div class="form-group" style="margin-top: 16px;">
+            <label for="decodedOutput">Pesan Terdekripsi</label>
+            <textarea id="decodedOutput" rows="5" readonly placeholder="Hasil teks rahasia akan muncul di sini..."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LAB ANALISA FORMAT -->
+    <section id="tab-analysis" class="tab-panel">
+      <div class="card">
+        <div class="card-header-flex">
+          <div>
+            <h2>Lab Simulasi Konversi Format (.JPEG → .PNG / .WEBP / .JPEG)</h2>
+            <p class="subtitle">
+              Menguji langsung Stego-Image yang Anda buat di Tab 1 dengan mengonversinya ke 3 format berbeda, menghitung <em>Bit Error Rate (BER)</em>, dan mencoba dekripsi otomatis.
+            </p>
+          </div>
+          <button id="btnRunLab" class="btn btn-primary">Jalankan Pengujian Otomatis</button>
+        </div>
+
+        <div id="labAlert" class="status-box info">
+          Silakan lakukan proses <strong>Encode</strong> terlebih dahulu di Tab 1 (gunakan gambar awal <code>.jpeg</code>), lalu klik tombol <strong>Jalankan Pengujian Otomatis</strong>.
+        </div>
+
+        <div class="table-wrap">
+          <table class="analysis-table">
+            <thead>
+              <tr>
+                <th>Format Output</th>
+                <th>Tipe Kompresi</th>
+                <th>Bit LSB Berubah (BER)</th>
+                <th>Status Dekripsi</th>
+                <th>Hasil Ekstraksi</th>
+              </tr>
+            </thead>
+            <tbody id="labTableBody">
+              <tr>
+                <td colspan="5" class="empty-row">Belum ada data pengujian.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 20px;">
+        <h2>Ringkasan Analisa Teknis</h2>
+        <div class="insight-grid">
+          <div class="insight-item">
+            <h3>1. Awal .JPEG → Akhir .PNG</h3>
+            <p>
+              <strong>Berhasil Didekripsi.</strong> Gambar <code>.jpeg</code> didekode ke piksel RGB terlebih dahulu, lalu bit LSB disisipkan dan disimpan sebagai <code>.png</code> (<em>lossless</em>). Tidak ada piksel yang diubah oleh kompresi DEFLATE sehingga integritas <em>ciphertext</em> 100% terjaga.
+            </p>
+          </div>
+          <div class="insight-item">
+            <h3>2. Awal .JPEG → Akhir .WEBP</h3>
+            <p>
+              <strong>Tergantung Mode Kompresi.</strong> Pada <code>.webp</code> <em>lossy</em> (standar ekspor browser), konversi YUV dan kuantisasi merusak bit LSB sehingga dekripsi <strong>gagal</strong>. Hanya mode <em>WebP Lossless</em> (VP8L) yang dapat mempertahankan pesan.
+            </p>
+          </div>
+          <div class="insight-item">
+            <h3>3. Awal .JPEG → Akhir .JPEG</h3>
+            <p>
+              <strong>Rusak / Tidak Bisa Didekripsi.</strong> Kompresi <em>lossy</em> JPEG menggunakan DCT, kuantisasi, dan <em>chroma subsampling</em> yang langsung menghapus bit LSB. Header pesan hilang dan validasi <em>checksum</em> gagal.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>StegoVault • Implementasi Steganografi LSB + Enkripsi Stream Cipher &amp; Validasi CRC32</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
